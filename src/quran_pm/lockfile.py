@@ -22,7 +22,7 @@ from quran_pm.semver import (
 )
 
 # Entry fields written only when the manifest entry sets them, in this order.
-OPTIONAL_FIELDS = ("asset", "language", "format")
+OPTIONAL_FIELDS = ("asset", "language", "shelf", "format")
 
 
 class LockfileState(StrEnum):
@@ -46,6 +46,7 @@ class LockfileEntry:
     asset: str | None = None
     language: str | None = None
     format: str | None = None
+    shelf: str | None = None  # recorded only for a community package
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +112,7 @@ def parse_lockfile_content(content_bytes: bytes) -> AssetLockfile:
         if not isinstance(entry_data, dict):
             raise LockfileError(f"Entry for asset '{slug}' must be a mapping.")
 
-        allowed_entry_keys = {"constraint", "version", "asset", "language", "format"}
+        allowed_entry_keys = {"constraint", "version", "asset", "language", "shelf", "format"}
         for ek in entry_data.keys():
             if ek not in allowed_entry_keys:
                 raise LockfileError(f"Unknown key '{ek}' in lockfile entry for '{slug}'.")
@@ -152,6 +153,7 @@ def parse_lockfile_content(content_bytes: bytes) -> AssetLockfile:
             version=version_val,
             asset=optional["asset"],
             language=optional["language"],
+            shelf=optional["shelf"],
             format=optional["format"],
         )
 
@@ -280,6 +282,10 @@ def evaluate_lockfile_state(
             or l_entry.language != m_entry.language
             or l_entry.format != m_entry.format
         ):
+            return LockfileState.STALE, parsed_manifest, parsed_lockfile
+
+        # ...from the same place: a shelf, or the official packages
+        if l_entry.shelf != m_entry.shelf:
             return LockfileState.STALE, parsed_manifest, parsed_lockfile
 
         # Locked version must satisfy the constraint
