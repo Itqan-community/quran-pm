@@ -42,6 +42,7 @@ class NewEntry:
             return notes + entry_lines(
                 self.name,
                 self.language.latest_version,
+                shelf=self.package.shelf,
                 indent=indent,
                 constraint=self.constraint,
                 file_format=self.format,
@@ -51,6 +52,7 @@ class NewEntry:
             self.language.latest_version,
             asset=self.package.slug,
             language=self.language.language,
+            shelf=self.package.shelf,
             indent=indent,
             constraint=self.constraint,
             file_format=self.format,
@@ -69,6 +71,11 @@ class NewEntry:
             return latest is not None and matches_constraint(latest, parse_constraint(self.constraint))
         except ValueError:
             return False
+
+
+def package_name(package: CatalogPackage) -> str:
+    """What to type to install it: the slug, or `<owner>/<shelf>/<slug>` for a community package."""
+    return f"{package.shelf}/{package.slug}" if package.shelf else package.slug
 
 
 def manifest_targets(manifest: AssetManifest | None) -> set[Target]:
@@ -147,7 +154,8 @@ def add_entries(content: str, entries: list[NewEntry], marker: str = MARKER) -> 
     block: list[str] = []
     for entry in entries:
         name = " ".join(entry.package.name.split())
-        block += ["", f"{indent or '  '}# {name} ({entry.language.language or 'source'})"]
+        community = f", community package from {entry.package.shelf}" if entry.package.shelf else ""
+        block += ["", f"{indent or '  '}# {name} ({entry.language.language or 'source'}{community})"]
         block += entry.lines(indent or "  ", marker)
     if end == start:
         block = block[1:]  # first entry: no blank line right under `assets:`
@@ -237,7 +245,7 @@ def render_table(packages: list[CatalogPackage], targets: set[Target]) -> str:
     header = ("SLUG", "CATEGORY", "LANGUAGES", "LATEST", "ACCESS", "FORMATS", "NAME")
     rows = [header] + [
         (
-            ("* " if package.languages and not missing_languages(targets, package) else "") + package.slug,
+            ("* " if package.languages and not missing_languages(targets, package) else "") + package_name(package),
             kind_text(package),
             _languages_text(package),
             _latest_text(package),
@@ -255,6 +263,7 @@ def to_json(packages: list[CatalogPackage], targets: set[Target]) -> list[dict]:
     return [
         {
             "slug": package.slug,
+            "shelf": package.shelf,
             "name": package.name,
             "category": package.category,
             "tags": list(package.tags),
@@ -290,7 +299,8 @@ def choice_titles(packages: list[CatalogPackage], reasons: list[str | None], max
     """One aligned row per package that fits in ``max_width`` columns, leaving
     room for the picker's ` (<reason>)` note on rows that can't be picked."""
     columns = [
-        (package.slug, kind_text(package), _languages_text(package), _latest_text(package)) for package in packages
+        (package_name(package), kind_text(package), _languages_text(package), _latest_text(package))
+        for package in packages
     ]
     widths = [max(len(row[col]) for row in columns) for col in range(4)]
     titles = []
@@ -306,6 +316,8 @@ def choice_description(package: CatalogPackage, has_api_key: bool) -> str:
     parts = [" ".join(package.name.split())]
     if package.publisher_name:
         parts.append(package.publisher_name)
+    if package.shelf:
+        parts.append(f"community package from {package.shelf}, not reviewed by Itqan")
     parts.append(access_label(package))
     if package.formats:
         parts.append(f"formats: {', '.join(package.formats)}")

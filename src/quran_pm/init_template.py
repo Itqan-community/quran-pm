@@ -71,6 +71,7 @@ def entry_lines(
     *,
     asset: str | None = None,
     language: str | None = None,
+    shelf: str | None = None,
     indent: str = "  ",
     constraint: str | None = None,
     file_format: str | None = None,
@@ -83,6 +84,8 @@ def entry_lines(
         lines.append(f"{indent * 2}asset: {_quote(asset)}")
     if language is not None:
         lines.append(f"{indent * 2}language: {_quote(language)}")
+    if shelf is not None:
+        lines.append(f"{indent * 2}shelf: {_quote(shelf)}")
     if file_format is not None:
         lines.append(f"{indent * 2}format: {_quote(file_format)}")
     lines.append(f"{indent * 2}version: {_quote(constraint or _constraint(version))}")
