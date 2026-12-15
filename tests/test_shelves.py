@@ -1,5 +1,6 @@
 """Shelves: community package sources (`quran-pm shelf ...`, `quran-pm add <owner>/<shelf>/<slug>`)."""
 
+import json
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -7,6 +8,8 @@ import pytest
 import responses
 from responses import matchers
 
+from quran_pm import browse
+from quran_pm.client import CatalogPackage
 from quran_pm.exceptions import QuranPmError, UnknownFieldError
 from quran_pm.lockfile import (
     AssetLockfile,
@@ -398,3 +401,166 @@ def test_install_command_where_community_package_should_label_it_and_lock_its_sh
     assert "not reviewed by Itqan" in result.output
     lock = parse_lockfile_content((tmp_path / "quran-assets.lock").read_bytes())
     assert lock.assets["tafsir-notes"].shelf == SHELF
+
+
+# --- shelves with formats ---
+
+NOTES_WITH_FORMATS = {**NOTES, "formats": ["csv", "json", "sqlite"]}
+
+
+@responses.activate
+def test_add_command_where_shelf_package_with_format_should_record_shelf_and_format(tmp_path: Path):
+    # Arrange
+    (tmp_path / "quran-assets.yaml").write_text(BASE)
+    _mock_catalog(NOTES_WITH_FORMATS, search="tafsir-notes", shelf=SHELF)
+    responses.add(
+        responses.POST,
+        f"{REGISTRY}/packages/resolve/manifest/",
+        json={
+            "results": [
+                {
+                    "slug": "tafsir-muyassar",
+                    "asset_version_id": 1,
+                    "resolved_version": "1.0.0",
+                    "asset_name": "Tafsir Muyassar",
+                    "download_url": "https://cdn.itqan.dev/muyassar.csv",
+                },
+                {
+                    "slug": "tafsir-notes",
+                    "asset_version_id": 2,
+                    "resolved_version": "1.2.0",
+                    "asset_name": "Tafsir Notes",
+                    "download_url": "https://cdn.itqan.dev/notes.json",
+                    "shelf": SHELF,
+                    "format": "json",
+                },
+            ]
+        },
+        match=[
+            matchers.json_params_matcher(
+                {
+                    "assets": {
+                        "tafsir-muyassar": {"version": "^1.0.0"},
+                        "tafsir-notes": {"version": "^1.2.0", "shelf": SHELF, "format": "json"},
+                    }
+                }
+            )
+        ],
+    )
+    responses.add(responses.GET, "https://cdn.itqan.dev/muyassar.csv", body=b"surah,ayah,text\n")
+    responses.add(responses.GET, "https://cdn.itqan.dev/notes.json", body=b"[]")
+
+    # Act
+    result = CliRunner().invoke(
+        cli,
+        [
+            "add",
+            f"{SHELF}/tafsir-notes",
+            "--format",
+            "JSON",
+            "-m",
+            str(tmp_path / "quran-assets.yaml"),
+            "-l",
+            str(tmp_path / "quran-assets.lock"),
+            "--registry-url",
+            REGISTRY,
+        ],
+    )
+
+    # Assert
+    assert result.exit_code == 0, result.output
+    manifest = _manifest(tmp_path)
+    assert manifest.shelves == (SHELF,)
+    entry = manifest.assets["tafsir-notes"]
+    assert (entry.shelf, entry.format, entry.version) == (SHELF, "json", "^1.2.0")
+    assert (
+        '    shelf: "tafsir-center/notes"\n    format: "json"\n    version: "^1.2.0"\n'
+        in (tmp_path / "quran-assets.yaml").read_text()
+    )
+    raw_lock = (tmp_path / "quran-assets.lock").read_bytes()
+    assert b'    shelf: "tafsir-center/notes"\n    format: "json"\n    constraint:' in raw_lock
+    locked = parse_lockfile_content(raw_lock).assets["tafsir-notes"]
+    assert (locked.shelf, locked.format, locked.version) == (SHELF, "json", "1.2.0")
+    state, _, _ = evaluate_lockfile_state(tmp_path / "quran-assets.yaml", tmp_path / "quran-assets.lock")
+    assert state == LockfileState.FRESH
+
+
+@pytest.mark.parametrize(
+    ("lock_shelf", "lock_format"),
+    [(None, "json"), (SHELF, None), (SHELF, "sqlite")],
+    ids=["lock-lacks-shelf", "lock-lacks-format", "lock-has-other-format"],
+)
+def test_evaluate_lockfile_state_where_shelf_entry_with_format_differs_should_be_stale(
+    tmp_path: Path, lock_shelf: str | None, lock_format: str | None
+):
+    # Arrange
+    manifest = tmp_path / "quran-assets.yaml"
+    manifest.write_text(
+        add_shelf(
+            'schema_version: 1\nassets:\n  tafsir-notes:\n    shelf: "tafsir-center/notes"\n'
+            '    format: "json"\n    version: "^1.0.0"\n',
+            SHELF,
+        )
+    )
+    lockfile = tmp_path / "quran-assets.lock"
+    lockfile.write_bytes(
+        serialize_lockfile(
+            AssetLockfile(
+                lockfile_version=1,
+                manifest_schema_version=1,
+                assets={
+                    "tafsir-notes": LockfileEntry(
+                        "tafsir-notes", "^1.0.0", "1.2.0", shelf=lock_shelf, format=lock_format
+                    )
+                },
+            )
+        )
+    )
+
+    # Act
+    state, _, _ = evaluate_lockfile_state(manifest, lockfile)
+
+    # Assert
+    assert state == LockfileState.STALE
+
+
+@responses.activate
+def test_browse_command_where_manifest_has_shelf_should_list_its_packages_with_formats(tmp_path: Path):
+    # Arrange
+    (tmp_path / "quran-assets.yaml").write_text(add_shelf(BASE, SHELF))
+    _mock_catalog({**OFFICIAL, "formats": ["csv", "json"]}, search="tafsir")
+    _mock_catalog(NOTES_WITH_FORMATS, search="tafsir", shelf=SHELF)
+
+    # Act
+    table = _run(tmp_path, "browse", "tafsir", "--no-interactive")
+    as_json = _run(tmp_path, "browse", "tafsir", "--json")
+
+    # Assert
+    assert table.exit_code == 0, table.output
+    rows = {line.split()[0].lstrip("* "): line for line in table.output.splitlines() if "tafsir" in line}
+    assert "FORMATS" in table.output.splitlines()[0]
+    assert "csv,json,sqlite" in rows[f"{SHELF}/tafsir-notes"]
+    assert as_json.exit_code == 0, as_json.output
+    listed = {(item["shelf"], item["slug"]): item["formats"] for item in json.loads(as_json.output)}
+    assert listed[(SHELF, "tafsir-notes")] == ["csv", "json", "sqlite"]
+    assert listed[(None, "tafsir-muyassar")] == ["csv", "json"]
+
+
+def test_choice_description_where_shelf_package_has_formats_should_show_both():
+    # Arrange
+    package = CatalogPackage(
+        slug="tafsir-notes",
+        name="Tafsir Notes",
+        category="text",
+        is_open_access=True,
+        languages=(),
+        shelf=SHELF,
+        formats=("csv", "json"),
+    )
+
+    # Act
+    description = browse.choice_description(package, has_api_key=False)
+
+    # Assert
+    assert "community package from tafsir-center/notes" in description
+    assert "formats: csv, json" in description
