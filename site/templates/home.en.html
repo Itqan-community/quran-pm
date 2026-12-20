@@ -135,6 +135,37 @@ fetch("/quran/english-translation/tr-ab-en_hilali.csv")</pre>
 </div>
 </section>
 
+<section id="formats" class="section section--soft">
+<div class="wrap split">
+<div class="stack-lg">
+<header class="uui uui-shead uui-shead--start uui-shead--lg"><div class="uui-shead__text"><span class="uui-shead__eyebrow">File formats</span>
+<h2 class="uui-shead__title">Translations and tafsirs in the format your app reads</h2>
+<p class="uui-shead__desc">They come as CSV. Add <span class="mono">format:</span> to an entry, or pass <span class="mono">--format</span> to <span class="mono">quran-pm add</span>, to get the same rows as JSON or SQLite instead. <span class="mono">quran-pm browse</span> lists the formats each asset comes in.</p></div></header>
+<div class="columns">
+<div><span class="glyph">CSV</span><b class="col-head">As published</b><p class="muted">The default. One row per ayah, with a header row.</p></div>
+<div><span class="glyph">JSON</span><b class="col-head">One object per row</b><p class="muted">Keyed by the CSV header, ready for <span class="mono">fetch</span> and <span class="mono">JSON.parse</span>.</p></div>
+<div><span class="glyph">SQLite</span><b class="col-head">A database file</b><p class="muted">One <span class="mono">entries</span> table, for apps that query offline.</p></div>
+</div>
+</div>
+<div class="stack">
+<figure class="codeblock">
+<figcaption class="code-title">quran-assets.yaml</figcaption>
+<pre>assets:
+  tafsir-jalalayn:
+    version: "^2.0.0"
+    <span class="c-cmd">format: json</span>
+
+  tafsir-jalalayn-en:
+    asset: tafsir-jalalayn
+    language: en
+    version: "~1.3"
+    <span class="c-cmd">format: sqlite</span></pre>
+</figure>
+<p class="muted small">The lockfile records the format too, so changing it downloads the asset again in the new format. Mushafs and fonts come only as published. <a href="{{root}}docs/the-manifest/">The manifest guide</a></p>
+</div>
+</div>
+</section>
+
 <section id="ci" class="section">
 <div class="wrap">
 <div class="uui uui-cta uui-cta--tech cta-split">
@@ -175,6 +206,20 @@ jobs:
 </div>
 </section>
 
+<section id="shelves" class="section section--soft">
+<div class="wrap split">
+<header class="uui uui-shead uui-shead--start uui-shead--md"><div class="uui-shead__text"><span class="uui-shead__eyebrow">Community packages</span>
+<h2 class="uui-shead__title">Install from a publisher's own shelf</h2>
+<p class="uui-shead__desc">A shelf is a publisher's own package source on Fanar, like a Homebrew tap. Its packages are released without Itqan review, so <span class="mono">quran-pm</span> labels them <b>community</b> wherever it lists or installs them. Official packages keep their plain names and always come first.</p>
+<a class="uui uui-btn uui-btn--md uui-btn--link-color" href="{{root}}docs/the-manifest/#community-packages-from-shelves"><span>How shelves work</span><span class="uui-btn__icon" aria-hidden="true">{{icon:arrow-right}}</span></a></div></header>
+<div class="rows">
+<div><code>quran-pm shelf add tafsir-center/notes</code><p>Subscribe, so <span class="mono">browse</span> and <span class="mono">add</span> see its packages.</p></div>
+<div><code>quran-pm add tafsir-center/notes/tafsir-notes</code><p>Or add one package directly. It subscribes too, and the entry records its <span class="mono">shelf:</span>.</p></div>
+<div><code>quran-pm shelf list --all</code><p>Every shelf on the registry. Without <span class="mono">--all</span>, the ones your manifest uses.</p></div>
+</div>
+</div>
+</section>
+
 <section id="commands" class="section section--flush section--last">
 <div class="wrap stack">
 <header class="uui uui-shead uui-shead--start uui-shead--md"><div class="uui-shead__text"><h2 class="uui-shead__title">Every command</h2></div></header>
@@ -182,6 +227,7 @@ jobs:
 <div><code>quran-pm init</code><span>Create quran-assets.yaml with examples from the catalog, then offer to run browse.</span></div>
 <div><code>quran-pm browse</code><span>Search the catalog, pick assets and add them to the manifest.</span></div>
 <div><code>quran-pm add</code><span>Add an asset to the manifest and install it in one step.</span></div>
+<div><code>quran-pm shelf</code><span>Add, list or remove the shelves (community package sources) you install from.</span></div>
 <div><code>quran-pm install</code><span>Download the assets and write the lockfile. <span class="mono">--force</span> for the newest in range.</span></div>
 <div><code>quran-pm outdated</code><span>The locked assets that have newer versions, in range and overall.</span></div>
 <div><code>quran-pm autoupdate</code><span>Write a workflow that opens a pull request when newer versions come out.</span></div>

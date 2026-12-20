@@ -135,6 +135,37 @@ fetch("/quran/english-translation/tr-ab-en_hilali.csv")</pre>
 </div>
 </section>
 
+<section id="formats" class="section section--soft">
+<div class="wrap split">
+<div class="stack-lg">
+<header class="uui uui-shead uui-shead--start uui-shead--lg"><div class="uui-shead__text"><span class="uui-shead__eyebrow">صيغ الملفات</span>
+<h2 class="uui-shead__title">الترجمات والتفاسير بالصيغة التي يقرؤها تطبيقك</h2>
+<p class="uui-shead__desc">تصل بصيغة CSV. أضف <span class="mono">format:</span> إلى المدخل، أو مرّر <span class="mono">--format</span> إلى <span class="mono">quran-pm add</span>، لتحصل على الصفوف نفسها بصيغة JSON أو SQLite. ويعرض <span class="mono">quran-pm browse</span> الصيغ المتاحة لكل أصل.</p></div></header>
+<div class="columns">
+<div><span class="glyph">CSV</span><b class="col-head">كما نُشرت</b><p class="muted">الافتراضي. صفّ لكل آية، مع صفّ للعناوين.</p></div>
+<div><span class="glyph">JSON</span><b class="col-head">كائن لكل صفّ</b><p class="muted">مفاتيحه عناوين أعمدة CSV، جاهز لـ <span class="mono">fetch</span> و<span class="mono">JSON.parse</span>.</p></div>
+<div><span class="glyph">SQLite</span><b class="col-head">ملف قاعدة بيانات</b><p class="muted">جدول واحد اسمه <span class="mono">entries</span>، للتطبيقات التي تستعلم دون اتصال.</p></div>
+</div>
+</div>
+<div class="stack">
+<figure class="codeblock">
+<figcaption class="code-title">quran-assets.yaml</figcaption>
+<pre>assets:
+  tafsir-jalalayn:
+    version: "^2.0.0"
+    <span class="c-cmd">format: json</span>
+
+  tafsir-jalalayn-en:
+    asset: tafsir-jalalayn
+    language: en
+    version: "~1.3"
+    <span class="c-cmd">format: sqlite</span></pre>
+</figure>
+<p class="muted small">يسجّل ملف القفل الصيغة أيضًا، فتغييرها يعيد تنزيل الأصل بالصيغة الجديدة. المصاحف والخطوط تصل كما نُشرت فقط. <a href="{{root}}docs/the-manifest/">دليل الملف التعريفي</a> (بالإنجليزية)</p>
+</div>
+</div>
+</section>
+
 <section id="ci" class="section">
 <div class="wrap">
 <div class="uui uui-cta uui-cta--tech cta-split">
@@ -175,6 +206,20 @@ jobs:
 </div>
 </section>
 
+<section id="shelves" class="section section--soft">
+<div class="wrap split">
+<header class="uui uui-shead uui-shead--start uui-shead--md"><div class="uui-shead__text"><span class="uui-shead__eyebrow">حزم المجتمع</span>
+<h2 class="uui-shead__title">ثبّت من رفّ الناشر نفسه</h2>
+<p class="uui-shead__desc">الرفّ مصدر حزم خاص بالناشر على فنار، مثل tap في Homebrew. تُنشر حزمه دون مراجعة من إتقان، لذا يصفها <span class="mono">quran-pm</span> بأنها <b>مجتمعية</b> أينما عرضها أو ثبّتها. وتحتفظ الحزم الرسمية بأسمائها المجرّدة وتُقدَّم دائمًا.</p>
+<a class="uui uui-btn uui-btn--md uui-btn--link-color" href="{{root}}docs/the-manifest/#community-packages-from-shelves"><span>كيف تعمل الرفوف</span><span class="uui-btn__icon" aria-hidden="true">{{icon:arrow-right}}</span></a></div></header>
+<div class="rows">
+<div><code>quran-pm shelf add tafsir-center/notes</code><p>اشترك في الرفّ، فتظهر حزمه في <span class="mono">browse</span> و<span class="mono">add</span>.</p></div>
+<div><code>quran-pm add tafsir-center/notes/tafsir-notes</code><p>أو أضف حزمة واحدة مباشرة. يشترك في الرفّ أيضًا، ويسجّل المدخل <span class="mono">shelf:</span> الخاص به.</p></div>
+<div><code>quran-pm shelf list --all</code><p>كل الرفوف في السجلّ. ودون <span class="mono">--all</span> الرفوف التي يستخدمها ملفك التعريفي.</p></div>
+</div>
+</div>
+</section>
+
 <section id="commands" class="section section--flush section--last">
 <div class="wrap stack">
 <header class="uui uui-shead uui-shead--start uui-shead--md"><div class="uui-shead__text"><h2 class="uui-shead__title">كل الأوامر</h2></div></header>
@@ -182,6 +227,7 @@ jobs:
 <div><code>quran-pm init</code><span>ينشئ quran-assets.yaml بأمثلة من الفهرس، ثم يعرض تشغيل browse.</span></div>
 <div><code>quran-pm browse</code><span>ابحث في الفهرس واختر الأصول وأضفها إلى الملف التعريفي.</span></div>
 <div><code>quran-pm add</code><span>يضيف أصلًا إلى الملف التعريفي ويثبّته في خطوة واحدة.</span></div>
+<div><code>quran-pm shelf</code><span>يضيف رفوف حزم المجتمع التي تثبّت منها، أو يعرضها، أو يحذفها.</span></div>
 <div><code>quran-pm install</code><span>ينزّل الأصول ويكتب ملف القفل. <span class="mono">--force</span> للأحدث ضمن النطاق.</span></div>
 <div><code>quran-pm outdated</code><span>الأصول التي لها إصدارات أحدث، ضمن النطاق وخارجه.</span></div>
 <div><code>quran-pm autoupdate</code><span>يكتب سير عمل يفتح طلب دمج عند صدور إصدار أحدث.</span></div>
