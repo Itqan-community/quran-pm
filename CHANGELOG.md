@@ -1,12 +1,16 @@
-## Unreleased
+## v0.12.0 (2026-12-20)
 
 ### Feat
 
-- Shelves: community package sources, like Homebrew taps or apt PPAs. `quran-pm shelf add <owner>/<shelf>`,
-  `quran-pm shelf list` (`--all` for every shelf) and `quran-pm shelf remove`; `quran-pm add <owner>/<shelf>/<slug>`
-  adds one community package. A bare name is looked up among official packages first, then on the manifest's
-  shelves. `quran-pm install`, `add` and `browse` label community packages. The manifest gains `shelves:` and a
-  `shelf:` per community entry, which the lockfile records too. Needs a registry with shelves.
+- Translations and tafsirs can be installed as JSON (one object per row, keyed by the CSV header) or
+  SQLite (one `entries` table) instead of CSV: add `format: json` or `format: sqlite` to a manifest
+  entry, or pass `--format` to `quran-pm add`. `quran-pm browse` lists the formats each asset comes
+  in. The lockfile records the format, so changing it downloads the asset again.
+- Community packages from shelves, a publisher's own package source on Fanar (like a Homebrew tap).
+  `quran-pm shelf add|list|remove` manages the manifest's `shelves:`, `quran-pm add OWNER/SHELF/ASSET`
+  adds one package directly, and `shelf list --all` lists every shelf. Community packages are
+  labelled as such wherever they are listed or installed; official packages keep their plain names
+  and always come first. Manifests and lockfiles that use `format:` or shelves need 0.12 or newer.
 
 ## v0.11.0 (2026-12-09)
 
