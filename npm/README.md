@@ -2,7 +2,11 @@
 
 Install and pin Quranic assets from [Fanar](https://cms.itqan.dev), Itqan's Quranic data registry, in your project.
 
+Every asset needs an API key. Create one at
+[cms.itqan.dev/account/api-keys](https://cms.itqan.dev/account/api-keys), then:
+
 ```bash
+npx quran-pm login      # save your API key
 npx quran-pm init       # create quran-assets.yaml
 npx quran-pm install    # download the assets it declares
 ```

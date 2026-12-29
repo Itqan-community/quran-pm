@@ -3,8 +3,12 @@
 Install and pin Quranic assets from [Fanar](https://cms.itqan.dev) (mushafs, tafsirs, translations,
 fonts) in your Dart or Flutter project, the way a package manager does for code.
 
+Every asset needs an API key. Create one at
+[cms.itqan.dev/account/api-keys](https://cms.itqan.dev/account/api-keys), then:
+
 ```bash
 dart pub global activate quran_pm
+quran-pm login       # save your API key
 quran-pm init        # create quran-assets.yaml
 quran-pm install     # download the assets it declares and write quran-assets.lock
 ```
