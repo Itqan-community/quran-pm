@@ -27,6 +27,7 @@ from quran_pm import (
     updates,
 )
 from quran_pm.client import (
+    API_KEYS_PAGE,
     DEFAULT_REGISTRY_URL,
     INVALID_API_KEY,
     CatalogLanguage,
@@ -1224,11 +1225,7 @@ def autoupdate_command(
     )
 
 
-# Where users create API keys in the CMS web app.
-API_KEYS_PAGE = "https://cms.itqan.dev/account/api-keys"
-
-
-@cli.command("login", short_help="Save your API key for assets that need approval.")
+@cli.command("login", short_help="Save your API key, which every asset needs.")
 @click.option(
     "--registry-url",
     envvar=names.env_names("REGISTRY_URL"),
@@ -1238,7 +1235,7 @@ API_KEYS_PAGE = "https://cms.itqan.dev/account/api-keys"
 )
 @click.option("--api-key", default=None, help="The key; prompted for (hidden) when omitted.")
 def login_command(registry_url: str, api_key: str | None) -> None:
-    """Save your API key so commands can install assets you have approved access to.
+    """Save your API key, which the registry needs for every asset.
 
     The key is checked against the registry first, then saved for that registry
     in your user config folder, readable only by you. --api-key or QURAN_PM_API_KEY

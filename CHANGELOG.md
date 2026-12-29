@@ -1,3 +1,11 @@
+## Unreleased
+
+### Fix
+
+- The registry now needs an API key for every asset. Without one, every command says how to get a
+  key and where to put it, on your computer and in CI. The message for a rejected key no longer
+  suggests continuing without one.
+
 ## v0.12.0 (2026-12-20)
 
 ### Feat

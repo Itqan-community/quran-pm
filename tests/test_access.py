@@ -362,4 +362,5 @@ def test_request_access_command_where_key_rejected_should_show_the_standard_mess
     # Assert
     assert result.exit_code == 1
     assert "rejected your API key" in result.output
-    assert "quran-pm logout" in result.output
+    assert "quran-pm login" in result.output
+    assert "without one" not in result.output
