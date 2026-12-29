@@ -72,7 +72,8 @@ Then run it with `npx quran-pm ...`, or from a script in `package.json`:
 }
 ```
 
-To try it without installing anything, use `npx quran-pm init` and `npx quran-pm install`.
+To try it without installing anything, use `npx quran-pm login`, `npx quran-pm init` and
+`npx quran-pm install`.
 
 ### Dart and Flutter
 
@@ -124,12 +125,15 @@ a folder on your `PATH`.
 
 ## Quick start
 
-Run these in your project's folder:
+Every asset needs an API key. Create one at
+[cms.itqan.dev/account/api-keys](https://cms.itqan.dev/account/api-keys), then run these in your
+project's folder:
 
 ```bash
-quran-pm init        # 1. create quran-assets.yaml, with commented-out example assets
-quran-pm browse      # 2. search the catalog and add the assets you want (init offers to run it for you)
-quran-pm install     # 3. download them and write quran-assets.lock
+quran-pm login       # 1. save your API key (once per computer)
+quran-pm init        # 2. create quran-assets.yaml, with commented-out example assets
+quran-pm browse      # 3. search the catalog and add the assets you want (init offers to run it for you)
+quran-pm install     # 4. download them and write quran-assets.lock
 ```
 
 You now have:
@@ -360,15 +364,10 @@ never leaves a lockfile that doesn't match your files.
 
 ## Assets that need access approval
 
-Some publishers approve each developer before their assets can be downloaded.
+Every asset needs an API key (see [Quick start](#quick-start)). Some publishers also approve each
+developer before their assets can be downloaded.
 
-1. Create an API key at [cms.itqan.dev/account/api-keys](https://cms.itqan.dev/account/api-keys)
-   and save it:
-
-   ```bash
-   quran-pm login
-   ```
-
+1. If you haven't yet, save your API key with `quran-pm login`.
 2. `quran-pm browse` lists these assets too, marked `request access`, `access pending` or
    `access rejected`. Ask for access from the terminal:
 
@@ -383,13 +382,16 @@ Some publishers approve each developer before their assets can be downloaded.
    `quran-pm browse`, and `quran-pm install` can download it.
 
 If `quran-pm install` hits an asset you can't download yet, it says which one, where to request
-access and the `quran-pm request-access` command to run. In CI, pass the key in the `QURAN_PM_API_KEY` environment variable instead of
-`quran-pm login`.
+access and the `quran-pm request-access` command to run.
 
 ## CI
 
 Run `quran-pm install` in CI to download the exact versions in `quran-assets.lock`. On a pull
 request that updates an asset, this also checks that the new version installs.
+
+CI needs an API key too. Instead of running `quran-pm login`, pass it in the `QURAN_PM_API_KEY`
+environment variable. On GitHub, add it as a repository secret with that name, under
+**Settings > Secrets and variables > Actions**.
 
 ### GitHub Actions
 
@@ -404,7 +406,7 @@ steps:
       version: latest       # or a fixed version, such as 0.2.0
   - run: quran-pm install
     env:
-      QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}   # only needed for assets that need access approval
+      QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}   # required
 ```
 
 Pass `install: true` to have the action run `quran-pm install` itself. The
@@ -447,7 +449,7 @@ jobs:
       - uses: itqan-community/setup-quran-pm@v1
       - run: quran-pm install --force --changelog-file '${{ runner.temp }}/quran-pm-pr-body.md'
         env:
-          # Only needed for assets that need access approval.
+          # Required: the registry refuses requests without an API key.
           QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
       - uses: peter-evans/create-pull-request@v8
         with:
@@ -481,7 +483,7 @@ It only moves within the ranges in your manifest. To go to a new major version, 
 
 Install `quran-pm` with whichever method from [Install](#install) suits your build image. For
 example, `npm ci` for a project with `quran-pm` in its `devDependencies`, or
-`pipx install quran-pm`. Then run `quran-pm install`, with `QURAN_PM_API_KEY` set if you need it.
+`pipx install quran-pm`. Then run `quran-pm install`, with `QURAN_PM_API_KEY` set.
 
 ## Commands
 
@@ -507,7 +509,7 @@ Add `--help` to any command for all its options. `install` and `browse` read the
 
 | Option | Environment variable | Default |
 |---|---|---|
-| `--api-key` | `QURAN_PM_API_KEY` | The key saved by `quran-pm login`, if any. |
+| `--api-key` | `QURAN_PM_API_KEY` | The key saved by `quran-pm login`. A key is required. |
 | `--registry-url` | `QURAN_PM_REGISTRY_URL` | `https://api.cms.itqan.dev`, the public registry. |
 | | `QURAN_PM_NO_UPDATE_NOTICE` | Set to `1` to stop `quran-pm install` saying that newer versions exist. |
 | | `DO_NOT_TRACK`, `QURAN_PM_NO_TELEMETRY` | Set to `1` to send no install ID or command name with requests (see below). |
@@ -539,9 +541,12 @@ as an optional dependency of `quran-pm`. Reinstall without `--omit=optional` or
 **"There is no quran-pm binary for ..." or "no prebuilt binary".** Your system isn't one of those
 listed under [Install](#install). Install with Python instead: `pipx install quran-pm`.
 
-**`quran-pm install` says an asset needs access, or returns 401 or 403.** See
-[Assets that need access approval](#assets-that-need-access-approval). In CI, check that
-`QURAN_PM_API_KEY` is set.
+**"Authentication required (API key missing or invalid)", or a 401.** Every request needs an API
+key. Run `quran-pm login` (see [Quick start](#quick-start)). In CI, check that `QURAN_PM_API_KEY`
+is set.
+
+**`quran-pm install` says an asset needs access, or returns 403.** See
+[Assets that need access approval](#assets-that-need-access-approval).
 
 **"Warning: ... was withdrawn by its publisher".** Your lockfile pins a version the publisher
 has since withdrawn by going back to an earlier version, usually because of a mistake in it; the
