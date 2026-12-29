@@ -1218,7 +1218,7 @@ def autoupdate_command(
     click.echo("Next:")
     click.echo("  1. Commit it and push it to your default branch; schedules only run from there.")
     click.echo("  2. Turn on Settings > Actions > General > Allow GitHub Actions to create and approve pull requests.")
-    click.echo("  3. If any asset needs access approval, add your key as the QURAN_PM_API_KEY repository secret.")
+    click.echo("  3. Add your API key as the QURAN_PM_API_KEY repository secret; the workflow fails without it.")
     click.echo(
         "Pull requests opened with the default GITHUB_TOKEN don't start your other workflows; give the "
         "create-pull-request step a `token:` from a GitHub App or a personal access token if you want CI on them."

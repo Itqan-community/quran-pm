@@ -468,8 +468,12 @@ one-line description; run `quran-pm autoupdate --force` to get the release notes
 The pull request includes `quran-assets.lock`, and the asset files too if you commit them. Add
 `--flutter` to the install if you use [Flutter](#flutter), so `pubspec.yaml` stays in step.
 
-Two GitHub settings to know about:
+Three GitHub settings to know about:
 
+- Add your API key as the `QURAN_PM_API_KEY` repository secret. Without it the workflow fails at
+  the install step and opens no pull request. This also applies to a workflow you already have.
+  If its file mentions only `ITQAN_API_KEY` (written before 0.10), run
+  `quran-pm autoupdate --force` to rewrite it, or add the key under that name.
 - Turn on **Settings > Actions > General > Allow GitHub Actions to create and approve pull
   requests**, or the last step fails.
 - Pull requests opened with the default `GITHUB_TOKEN` don't start your other workflows, so CI
@@ -541,7 +545,7 @@ as an optional dependency of `quran-pm`. Reinstall without `--omit=optional` or
 **"There is no quran-pm binary for ..." or "no prebuilt binary".** Your system isn't one of those
 listed under [Install](#install). Install with Python instead: `pipx install quran-pm`.
 
-**"Authentication required (API key missing or invalid)", or a 401.** Every request needs an API
+**"Authentication required", or a 401.** Every request needs an API
 key. Run `quran-pm login` (see [Quick start](#quick-start)). In CI, check that `QURAN_PM_API_KEY`
 is set.
 

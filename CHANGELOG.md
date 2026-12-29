@@ -5,6 +5,10 @@
 - The registry now needs an API key for every asset. Without one, every command says how to get a
   key and where to put it, on your computer and in CI. The message for a rejected key no longer
   suggests continuing without one.
+- `quran-pm autoupdate` says the `QURAN_PM_API_KEY` repository secret is required, in its next
+  steps and in the workflow it writes. Workflows written by 0.10 or later already read that
+  secret, so adding it is enough. Older ones read only `ITQAN_API_KEY`: add the key under that name,
+  or rewrite the workflow with `quran-pm autoupdate --force`.
 
 ## v0.12.0 (2026-12-20)
 

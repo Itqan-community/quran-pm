@@ -42,6 +42,7 @@ def test_writes_the_workflow_at_the_repository_root(repo):
     assert result.exit_code == 0, result.output
     assert f"Created {WORKFLOW.as_posix()}." in result.output
     assert "Allow GitHub Actions to create and approve pull requests" in result.output
+    assert "QURAN_PM_API_KEY repository secret; the workflow fails without it" in result.output
     workflow = yaml.safe_load((repo / WORKFLOW).read_text())
     # PyYAML reads the `on:` key as the boolean True.
     assert workflow[True]["schedule"] == [{"cron": "0 6 * * 1"}]

@@ -87,7 +87,7 @@ jobs:
       - uses: itqan-community/setup-quran-pm@v1
       - run: {_quote(command)}
 {workdir}        env:
-          # Only needed for assets that need access approval. ITQAN_API_KEY is the secret's old name.
+          # Required: add your API key as this repository secret. ITQAN_API_KEY is its old name.
           QURAN_PM_API_KEY: ${{{{ secrets.QURAN_PM_API_KEY || secrets.ITQAN_API_KEY }}}}
       - uses: peter-evans/create-pull-request@v8
         with:
