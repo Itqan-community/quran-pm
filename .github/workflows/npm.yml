@@ -5,6 +5,9 @@ name: npm
 # `npm-packages` artifact.
 on:
   workflow_call:
+    secrets:
+      QURAN_PM_API_KEY:  # the registry needs an API key; not available to pull requests from forks
+        required: false
 
 permissions:
   contents: read
@@ -62,6 +65,8 @@ jobs:
           name: npm-packages
           path: npm-dist/
       - name: Install and run
+        env:
+          QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
         run: |
           set -x
           mkdir "$RUNNER_TEMP/project"

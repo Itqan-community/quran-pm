@@ -160,11 +160,19 @@ def _error_detail(response: requests.Response) -> str:
     return f": {reason}" if reason else ""
 
 
+# Where users create API keys in the CMS web app.
+API_KEYS_PAGE = "https://cms.itqan.dev/account/api-keys"
 INVALID_API_KEY = "invalid_api_key"
 INVALID_API_KEY_MESSAGE = (
     "The registry rejected your API key: it is not valid, was revoked or has expired. "
-    "Run `quran-pm login` with a new key, or `quran-pm logout` (and drop --api-key / QURAN_PM_API_KEY) "
-    "to continue without one."
+    "Run `quran-pm login` with a new key; if you pass one with --api-key or QURAN_PM_API_KEY "
+    "(in CI, usually a repository secret), replace it there."
+)
+MISSING_API_KEY = "authentication_required"
+MISSING_API_KEY_MESSAGE = (
+    "Authentication required: the registry needs an API key. Create one at "
+    f"{API_KEYS_PAGE} and run `quran-pm login`. "
+    "In CI, set QURAN_PM_API_KEY instead; on GitHub Actions, add it as a repository secret."
 )
 
 
@@ -213,8 +221,9 @@ def _check_formats(assets: dict[str, str | dict[str, str]], results: list) -> No
             )
 
 
-def _raise_if_invalid_key(response: requests.Response) -> None:
-    """Turn the registry's `401 invalid_api_key` into one clear, actionable error."""
+def _raise_if_key_refused(response: requests.Response) -> None:
+    """Turn the registry's `401 invalid_api_key` and `401 authentication_required` (no key was
+    sent) into one clear, actionable error each."""
     if response.status_code != 401:
         return
     try:
@@ -223,6 +232,8 @@ def _raise_if_invalid_key(response: requests.Response) -> None:
         return
     if isinstance(body, dict) and body.get("error_name") == INVALID_API_KEY:
         raise RegistryApiError(INVALID_API_KEY_MESSAGE, status_code=401, error_name=INVALID_API_KEY)
+    if isinstance(body, dict) and body.get("error_name") == MISSING_API_KEY:
+        raise RegistryApiError(MISSING_API_KEY_MESSAGE, status_code=401, error_name=MISSING_API_KEY)
 
 
 class RegistryClient:
@@ -351,7 +362,7 @@ class RegistryClient:
             )
         except requests.RequestException as exc:
             raise RegistryApiError(f"Failed to connect to package registry at {self.base_url}: {exc}") from exc
-        _raise_if_invalid_key(response)
+        _raise_if_key_refused(response)
         if response.status_code != 200:
             raise RegistryApiError(
                 f"Registry catalog request failed with status {response.status_code}{_error_detail(response)}",
@@ -401,7 +412,7 @@ class RegistryClient:
             response = self.session.get(f"{self.base_url}/packages/me/", headers=self._headers(), timeout=self.timeout)
         except requests.RequestException as exc:
             raise RegistryApiError(f"Failed to connect to package registry at {self.base_url}: {exc}") from exc
-        _raise_if_invalid_key(response)
+        _raise_if_key_refused(response)
         if response.status_code != 200:
             raise RegistryApiError(
                 f"API key check failed with status {response.status_code}{_error_detail(response)}",
@@ -427,7 +438,7 @@ class RegistryClient:
             response = self.session.get(url, headers=self._headers(), timeout=self.timeout)
         except requests.RequestException as exc:
             raise RegistryApiError(f"Failed to connect to package registry at {self.base_url}: {exc}") from exc
-        _raise_if_invalid_key(response)
+        _raise_if_key_refused(response)
         if response.status_code != 200:
             error_name = _error_name(response)
             detail = _error_detail(response)
@@ -460,7 +471,7 @@ class RegistryClient:
                 )
             except requests.RequestException as exc:
                 raise RegistryApiError(f"Failed to connect to package registry at {self.base_url}: {exc}") from exc
-            _raise_if_invalid_key(response)
+            _raise_if_key_refused(response)
             if response.status_code != 200:
                 raise RegistryApiError(
                     f"Shelf list request failed with status {response.status_code}{_error_detail(response)}",
@@ -498,7 +509,7 @@ class RegistryClient:
             )
         except requests.RequestException as exc:
             raise RegistryApiError(f"Failed to connect to package registry at {self.base_url}: {exc}") from exc
-        _raise_if_invalid_key(response)
+        _raise_if_key_refused(response)
         if response.status_code != 200:
             error_name: str | None = None
             try:
@@ -647,7 +658,7 @@ class RegistryClient:
                 raise RegistryApiError(f"Failed to parse registry API response: {exc}") from exc
 
         # Handle API Error responses
-        _raise_if_invalid_key(response)
+        _raise_if_key_refused(response)
         status_code = response.status_code
         error_name: str | None = None
         message = f"Registry request failed with status {status_code}"

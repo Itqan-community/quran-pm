@@ -57,7 +57,26 @@ def test_resolve_manifest_where_api_key_missing_should_raise_registry_api_error_
         client.resolve_manifest({"quran": "1.0.0"})
 
     assert exc_info.value.status_code == 401
-    assert "Authentication required" in exc_info.value.message
+    assert exc_info.value.error_name == "authentication_required"
+    assert "quran-pm login" in exc_info.value.message
+    assert "QURAN_PM_API_KEY" in exc_info.value.message
+
+
+@responses.activate
+def test_list_all_packages_where_api_key_missing_should_tell_how_to_add_one():
+    base_url = "https://api.itqan.dev/api"
+    responses.add(
+        responses.GET,
+        f"{base_url}/packages/",
+        json={"error_name": "authentication_required", "message": "API key required"},
+        status=401,
+    )
+
+    with pytest.raises(RegistryApiError) as exc_info:
+        RegistryClient(base_url=base_url).list_all_packages()
+
+    assert (exc_info.value.status_code, exc_info.value.error_name) == (401, "authentication_required")
+    assert "quran-pm login" in exc_info.value.message
 
 
 @responses.activate

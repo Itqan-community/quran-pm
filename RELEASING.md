@@ -54,6 +54,16 @@ quran-pm` skips them unless asked for explicitly: `pipx install quran-pm==0.2.0r
   - Environment: `pypi`
 - **GitHub:** create an environment named `pypi` under *Settings → Environments*. Adding required
   reviewers makes every release wait for a maintainer's approval.
+- **Registry API key:** the smoke tests run `quran-pm install` against the public registry, which
+  needs an API key. Create one for CI on the
+  [API keys page](https://cms.itqan.dev/account/api-keys) and store it. If it expires or is
+  revoked, every CI run and release fails at the smoke tests:
+
+  ```bash
+  gh secret set QURAN_PM_API_KEY --repo Itqan-community/quran-pm
+  ```
+
+  GitHub doesn't pass secrets to pull requests from forks, so the smoke tests fail on those.
 - **Homebrew:** after a final (not pre-) release, the `homebrew` job regenerates
   `Formula/quran-pm.rb` in [`Itqan-community/homebrew-tap`](https://github.com/Itqan-community/homebrew-tap)
   with [`scripts/homebrew_formula.py`](scripts/homebrew_formula.py) and pushes it. It pushes with
