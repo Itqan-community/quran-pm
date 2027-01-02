@@ -44,14 +44,20 @@ jobs:
   binaries:
     needs: build
     uses: ./.github/workflows/binaries.yml
+    secrets:
+      QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
 
   npm:
     needs: binaries
     uses: ./.github/workflows/npm.yml
+    secrets:
+      QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
 
   dart:
     needs: binaries
     uses: ./.github/workflows/dart.yml
+    secrets:
+      QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
 
   publish-pypi:
     # Wait for the binaries, npm and Dart packages too, so a release is published everywhere or nowhere.

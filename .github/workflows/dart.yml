@@ -5,6 +5,9 @@ name: Dart
 # release.yml; release.yml publishes the `dart-package` artifact.
 on:
   workflow_call:
+    secrets:
+      QURAN_PM_API_KEY:  # the registry needs an API key; not available to pull requests from forks
+        required: false
 
 permissions:
   contents: read
@@ -59,6 +62,8 @@ jobs:
         working-directory: dart-package
         run: dart pub get && dart test
       - name: Activate and run
+        env:
+          QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
         run: |
           set -x
           cd release
